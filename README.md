@@ -106,8 +106,8 @@ linha de comando não apaga nada sem ela.
 ## Instalação local
 
 ```bash
-git clone https://github.com/gilmadara2872/banca-comunitaria-sistema.git
-cd banca-comunitaria-sistema
+git clone https://github.com/gilmadara2872/Banca-comunitaria.git
+cd Banca-comunitaria
 
 # python3-venv pode faltar no sistema; use uv
 uv venv venv
