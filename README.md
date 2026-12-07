@@ -106,8 +106,8 @@ linha de comando não apaga nada sem ela.
 ## Instalação local
 
 ```bash
-git clone https://github.com/gilmadara2872/banca-comunitaria-sistema.git
-cd banca-comunitaria-sistema
+git clone https://github.com/gilmadara2872/Banca-comunitaria.git
+cd Banca-comunitaria
 
 # python3-venv pode faltar no sistema; use uv
 uv venv venv
@@ -138,10 +138,34 @@ padrão no código. Detalhes em [`backend/AUTH.md`](backend/AUTH.md).
 
 ## Deploy no Vercel + Supabase
 
-O app é um Flask servido pelo preset Python do Vercel. A nuvem é atualizada
-pelo GitHub: editar local → testar local → commit → push na `main`. O Vercel
-redeploya sozinho ao ver o push. Fallback: `vercel deploy --prod --yes` dentro
-do clone (CLI autenticado).
+Atualizado em 07/12/2026: o sistema foi reimplantado na Vercel (conta
+`gilberto13` / `gilbertofilho2701-3931`, projeto `banca-comunitaria-sistema`,
+`prj_IyunmslhAUxhrL1CfrFKzy8MChDK`) com Supabase novo provisionado pelo
+Vercel Marketplace (projeto `anltntvcxhdtfkbjcvnz`, região gru1/sa-east-1).
+
+**Não há Git connect e não há auto-deploy do GitHub** — essa conta Vercel
+volta sempre nas autorizações e não tem admin neste repositório, então um
+push na `main` **não** atualiza o site sozinho. O deploy de produção é
+manual, via CLI dentro do clone local:
+
+```bash
+vercel deploy --prod --yes
+```
+
+Fluxo de trabalho continua o mesmo: editar local → testar local → commit →
+push para versionar no GitHub → deploy manual com o comando acima.
+
+### O site não depende da máquina local ligada
+
+Em produção o app roda na Vercel (função serverless Python, preset do
+projeto) e o banco roda no Supabase (PostgreSQL na nuvem). O clone local
+serve só para desenvolver e disparar o deploy via CLI.
+
+- Desligar o computador **não** derruba o site, o login nem o banco.
+- O cron de keep-alive também roda na Vercel (ver `vercel.json`), não na
+  máquina local.
+- Só uma nova versão precisa da máquina ligada, e apenas no momento do
+  `vercel deploy --prod`.
 
 Configuração necessária no repo (já aplicada):
 
@@ -155,21 +179,30 @@ Configuração necessária no repo (já aplicada):
 
 Env vars no Vercel (Project → Settings → Environment Variables):
 
-- `DATABASE_URL` = connection string do **pooler** do Supabase (porta 6543 ou
-  5432, host `*.pooler.supabase.com`). **Nunca use a URL direta**
-  (`db.<ref>.supabase.co:5432`): ela resolve só para IPv6 e o Vercel (IPv4)
-  falha com "Cannot assign requested address". O pooler é IPv4. Username do
-  pooler: `postgres.<project_ref>`.
-- `ADMIN_SENHA` e `SESSION_SECRET`.
+- `DATABASE_URL` = connection string do **session pooler** do Supabase
+  atual (porta 5432, host `aws-0-sa-east-1.pooler.supabase.com`). **Nunca
+  use a URL direta** (`db.<ref>.supabase.co:5432`): ela resolve só para
+  IPv6 e o Vercel (IPv4) falha com "Cannot assign requested address". O
+  pooler é IPv4. Username do pooler: `postgres.anltntvcxhdtfkbjcvnz`.
+  Não versione a connection string completa nem a senha do banco.
+- `ADMIN_SENHA` e `SESSION_SECRET` — configuradas nas env vars da Vercel,
+  nunca versionadas neste repositório.
 
-Verificação: abrir https://banca-comunitaria-sistema.vercel.app/login e conferir
-que o login funciona (não só status HTTP).
+Verificação (feita em produção em 07/12/2026): abrir
+https://banca-comunitaria-sistema.vercel.app/login e conferir que o login
+funciona de verdade (não só status HTTP); `/api/health` retorna
+`{"status":"ok"}` e `/dados` retorna os 12 produtos iniciais. O Supabase
+anterior (`glwrgpkejphuhwkhjuld`) foi apagado em 07/12/2026 e o histórico
+de doações/distribuições dele foi perdido; o banco atual começou do zero,
+com RLS habilitado nas 3 tabelas (`produtos`, `doacoes`, `distribuicoes`).
 
 ### Keep-alive (evitar pausa do Supabase free tier)
 
 O Supabase free tier pausa o projeto após 7 dias de inatividade. Para evitar,
-existe um cron diário (`0 6 * * *`) configurado em `vercel.json` que chama
-`/api/health` (público, sem login). O endpoint executa `SELECT 1` no banco.
+existe um cron diário (`0 6 * * *`) configurado no `vercel.json` **na Vercel**
+— não na máquina local — que chama `/api/health` (público, sem login). O
+endpoint executa `SELECT 1` no banco. Desligar o computador não afeta esse
+cron.
 
 ### Pitfalls do Vercel + Supabase
 
